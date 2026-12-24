@@ -41,3 +41,21 @@ jobs:
         with:
           name: BURMOLDA-FM-Studio-Windows
           path: studio/build/windows/x64/runner/Release/
+
+  studio-android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - name: Generate Android runner
+        working-directory: studio
+        run: flutter create --platforms=android .
+      - name: Build Studio APK
+        working-directory: studio
+        run: flutter build apk --release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BURMOLDA-FM-Studio-Android
+          path: studio/build/app/outputs/flutter-apk/app-release.apk

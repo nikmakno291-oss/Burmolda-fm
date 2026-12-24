@@ -43,28 +43,56 @@ class _BurmoldaStudioState extends State<BurmoldaStudio> {
       debugShowCheckedModeBanner: false, title: 'BURMOLDA FM Studio',
       theme: ThemeData(brightness: Brightness.dark, scaffoldBackgroundColor: bg,
         colorScheme: ColorScheme.dark(primary: accent, surface: panel), useMaterial3: true),
-      home: Scaffold(
-        appBar: AppBar(backgroundColor: bg,
-          title: const Text('BURMOLDA FM / STUDIO', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1)),
-          actions: [
-            const Chip(avatar: Icon(Icons.shield, size: 16), label: Text('ВЛАДЕЛЕЦ')),
-            Padding(padding: const EdgeInsets.only(right: 16), child: Chip(
-              avatar: Icon(Icons.circle, size: 10, color: onAir ? Colors.greenAccent : Colors.orangeAccent),
-              label: Text(onAir ? 'В ЭФИРЕ' : 'НЕ В ЭФИРЕ'))),
+      home: LayoutBuilder(builder: (context, constraints) {
+        final compact = constraints.maxWidth < 700;
+        final menu = ListView(padding: EdgeInsets.zero, children: [
+          DrawerHeader(
+            decoration: BoxDecoration(color: panel),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.end, children: [
+              Icon(Icons.radio, color: accent, size: 36),
+              const SizedBox(height: 8),
+              const Text('BURMOLDA STUDIO', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1)),
+              const Text('ЛИЧНАЯ ПАНЕЛЬ ВЛАДЕЛЬЦА', style: TextStyle(color: Colors.white60, fontSize: 10)),
+            ]),
+          ),
+          for (int i = 0; i < names.length; i++)
+            ListTile(
+              selected: page == i,
+              leading: Icon(icons[i], color: page == i ? accent : null),
+              title: Text(names[i]),
+              onTap: () { setState(() => page = i); Navigator.pop(context); },
+            ),
+        ]);
+        final content = Column(children: [
+          Container(width: double.infinity, color: panel, padding: const EdgeInsets.all(12),
+            child: Row(children: [
+              Expanded(child: Text(names[page].toUpperCase(), style: TextStyle(color: accent, fontWeight: FontWeight.bold, letterSpacing: 1.2))),
+              const Text('ВЛАДЕЛЕЦ', style: TextStyle(color: Colors.white54, fontSize: 10)),
+            ])),
+          Expanded(child: ListView(padding: EdgeInsets.all(compact ? 14 : 24), children: [_content()])),
+        ]);
+        return Scaffold(
+          drawer: compact ? Drawer(backgroundColor: bg, child: SafeArea(child: menu)) : null,
+          appBar: AppBar(
+            backgroundColor: bg,
+            title: const Text('BURMOLDA FM', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1)),
+            actions: [
+              Icon(Icons.circle, size: 9, color: onAir ? Colors.greenAccent : Colors.orangeAccent),
+              const SizedBox(width: 5),
+              Padding(padding: const EdgeInsets.only(right: 12), child: Center(
+                child: Text(onAir ? 'ЭФИР' : 'СТОП', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold)))),
+            ],
+          ),
+          body: compact ? content : Row(children: [
+            NavigationRail(backgroundColor: panel, selectedIndex: page,
+              onDestinationSelected: (v) => setState(() => page = v),
+              labelType: NavigationRailLabelType.all,
+              destinations: List.generate(names.length, (i) => NavigationRailDestination(
+                icon: Icon(icons[i]), selectedIcon: Icon(icons[i], color: accent), label: Text(names[i])))),
+            Expanded(child: content),
           ]),
-        body: Row(children: [
-          NavigationRail(backgroundColor: panel, selectedIndex: page,
-            onDestinationSelected: (v) => setState(() => page = v), labelType: NavigationRailLabelType.all,
-            destinations: List.generate(names.length, (i) => NavigationRailDestination(
-              icon: Icon(icons[i]), selectedIcon: Icon(icons[i], color: accent), label: Text(names[i])))),
-          Expanded(child: Column(children: [
-            Container(width: double.infinity, color: panel, padding: const EdgeInsets.all(12),
-              child: Row(children: [Text(names[page].toUpperCase(), style: TextStyle(color: accent, fontWeight: FontWeight.bold, letterSpacing: 2)),
-                const Spacer(), const Text('ЛИЧНАЯ ПАНЕЛЬ ВЛАДЕЛЬЦА', style: TextStyle(color: Colors.white54, fontSize: 11))])),
-            Expanded(child: ListView(padding: const EdgeInsets.all(24), children: [_content()])),
-          ])),
-        ]),
-      ),
+        );
+      }),
     );
   }
 

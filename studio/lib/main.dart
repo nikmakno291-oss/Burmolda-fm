@@ -1,111 +1,186 @@
 import 'package:flutter/material.dart';
 
-const navy = Color(0xFF071426);
-const panel = Color(0xFF10243D);
-const blue = Color(0xFF36A9FF);
-
 void main() => runApp(const BurmoldaStudio());
 
-class BurmoldaStudio extends StatelessWidget {
+class BurmoldaStudio extends StatefulWidget {
   const BurmoldaStudio({super.key});
   @override
-  Widget build(BuildContext context) => MaterialApp(
-    debugShowCheckedModeBanner: false,
-    title: 'BURMOLDA FM Studio',
-    theme: ThemeData.dark().copyWith(
-      scaffoldBackgroundColor: navy,
-      colorScheme: ColorScheme.fromSeed(seedColor: blue, brightness: Brightness.dark),
-      cardColor: panel,
-    ),
-    home: const StudioHome(),
-  );
+  State<BurmoldaStudio> createState() => _BurmoldaStudioState();
 }
 
-class StudioHome extends StatefulWidget {
-  const StudioHome({super.key});
+class _BurmoldaStudioState extends State<BurmoldaStudio> {
+  int page = 0, themeIndex = 0;
+  bool onAir = false, ai1 = true, ai2 = true, ai3 = true, chatOpen = true;
+  double volume = 75;
+  final station = TextEditingController(text: 'Burmolda FM');
+  final channel = TextEditingController(text: '1015');
+  final trackInput = TextEditingController();
+  final keyInput = TextEditingController();
+  final tracks = <String>[];
+  final keys = <String>['OWNER-LOCAL-001'];
+  final messages = <String>['Гость_12: Всем привет!', 'RadioFan: Какая сегодня программа?', 'Музыка2026: Отличный эфир!'];
+
+  static const palettes = <List<dynamic>>[
+    ['Сине-чёрная', Color(0xFF071426), Color(0xFF10243D), Color(0xFF36A9FF)],
+    ['Красно-чёрная', Color(0xFF1B090D), Color(0xFF35151C), Color(0xFFFF4D5A)],
+    ['Чёрно-белая', Color(0xFF101010), Color(0xFF242424), Color(0xFFEAEAEA)],
+  ];
+  Color get bg => palettes[themeIndex][1] as Color;
+  Color get panel => palettes[themeIndex][2] as Color;
+  Color get accent => palettes[themeIndex][3] as Color;
+
   @override
-  State<StudioHome> createState() => _StudioHomeState();
-}
-
-class _StudioHomeState extends State<StudioHome> {
-  double channel = 1015;
-  bool aiEnabled = true;
+  void dispose() {
+    station.dispose(); channel.dispose(); trackInput.dispose(); keyInput.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    final number = channel.round();
-    return Scaffold(
-      appBar: AppBar(
-        backgroundColor: navy,
-        title: const Text('BURMOLDA FM  /  STUDIO', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1.2)),
-        actions: const [Padding(padding: EdgeInsets.symmetric(horizontal: 18), child: Chip(label: Text('STUDIO • PREVIEW')))],
+    const names = ['Обзор','Станции','Плейлист','ИИ-система','Чат','Доступ','Сервер','Настройки'];
+    const icons = [Icons.dashboard,Icons.radio,Icons.queue_music,Icons.smart_toy,Icons.forum,Icons.key,Icons.dns,Icons.settings];
+    return MaterialApp(
+      debugShowCheckedModeBanner: false, title: 'BURMOLDA FM Studio',
+      theme: ThemeData(brightness: Brightness.dark, scaffoldBackgroundColor: bg,
+        colorScheme: ColorScheme.dark(primary: accent, surface: panel), useMaterial3: true),
+      home: Scaffold(
+        appBar: AppBar(backgroundColor: bg,
+          title: const Text('BURMOLDA FM / STUDIO', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1)),
+          actions: [
+            const Chip(avatar: Icon(Icons.shield, size: 16), label: Text('ВЛАДЕЛЕЦ')),
+            Padding(padding: const EdgeInsets.only(right: 16), child: Chip(
+              avatar: Icon(Icons.circle, size: 10, color: onAir ? Colors.greenAccent : Colors.orangeAccent),
+              label: Text(onAir ? 'В ЭФИРЕ' : 'НЕ В ЭФИРЕ'))),
+          ]),
+        body: Row(children: [
+          NavigationRail(backgroundColor: panel, selectedIndex: page,
+            onDestinationSelected: (v) => setState(() => page = v), labelType: NavigationRailLabelType.all,
+            destinations: List.generate(names.length, (i) => NavigationRailDestination(
+              icon: Icon(icons[i]), selectedIcon: Icon(icons[i], color: accent), label: Text(names[i])))),
+          Expanded(child: Column(children: [
+            Container(width: double.infinity, color: panel, padding: const EdgeInsets.all(12),
+              child: Row(children: [Text(names[page].toUpperCase(), style: TextStyle(color: accent, fontWeight: FontWeight.bold, letterSpacing: 2)),
+                const Spacer(), const Text('ЛИЧНАЯ ПАНЕЛЬ ВЛАДЕЛЬЦА', style: TextStyle(color: Colors.white54, fontSize: 11))])),
+            Expanded(child: ListView(padding: const EdgeInsets.all(24), children: [_content()])),
+          ])),
+        ]),
       ),
-      body: Row(children: [
-        NavigationRail(
-          backgroundColor: panel,
-          selectedIndex: 0,
-          labelType: NavigationRailLabelType.all,
-          destinations: const [
-            NavigationRailDestination(icon: Icon(Icons.dashboard_outlined), selectedIcon: Icon(Icons.dashboard), label: Text('Обзор')),
-            NavigationRailDestination(icon: Icon(Icons.queue_music), label: Text('Плейлист')),
-            NavigationRailDestination(icon: Icon(Icons.record_voice_over), label: Text('ИИ-ведущий')),
-            NavigationRailDestination(icon: Icon(Icons.settings), label: Text('Настройки')),
-          ],
-        ),
-        Expanded(child: ListView(
-          padding: const EdgeInsets.all(24),
-          children: [
-            const Text('ПАНЕЛЬ ЭФИРА', style: TextStyle(color: blue, letterSpacing: 2, fontSize: 12, fontWeight: FontWeight.bold)),
-            const SizedBox(height: 8),
-            const Text('Управление станцией', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800)),
-            const SizedBox(height: 20),
-            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Expanded(child: _panel('МОЯ СТАНЦИЯ', [
-                const Text('Моя первая радиостанция', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-                const SizedBox(height: 8),
-                Text('Внутренний номер: $number', style: const TextStyle(color: blue, fontSize: 16)),
-                const SizedBox(height: 12),
-                const Text('Выбери свободный номер от 1 до 9000. Сервер должен проверить, что он не занят.', style: TextStyle(color: Colors.white60)),
-                Slider(value: channel, min: 1, max: 9000, divisions: 8999, onChanged: (v) => setState(() => channel = v)),
-                Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: const [Text('1'), Text('9000')]),
-              ])),
-              const SizedBox(width: 16),
-              Expanded(child: _panel('СОСТОЯНИЕ ЭФИРА', [
-                const Icon(Icons.graphic_eq, color: blue, size: 48),
-                const SizedBox(height: 8),
-                const Text('Эфир не запущен', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-                const SizedBox(height: 6),
-                const Text('Подключение к серверу появится в следующем этапе.', style: TextStyle(color: Colors.white60)),
-              ])),
-            ]),
-            const SizedBox(height: 16),
-            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Expanded(child: _panel('МУЗЫКАЛЬНАЯ ОЧЕРЕДЬ', [
-                const ListTile(leading: Icon(Icons.music_note, color: blue), title: Text('Плейлист пока пуст'), subtitle: Text('Добавление и загрузка аудио — следующий этап')),
-                const Divider(color: Colors.white12),
-                const ListTile(leading: Icon(Icons.queue_music, color: blue), title: Text('Автоматический порядок'), subtitle: Text('После трека — выбранная передача — следующий трек')),
-              ])),
-              const SizedBox(width: 16),
-              Expanded(child: _panel('ИИ-ВЕДУЩИЙ', [
-                SwitchListTile(value: aiEnabled, onChanged: (v) => setState(() => aiEnabled = v), title: const Text('ИИ-ведущий'), activeColor: blue),
-                const Text('Темы: новости • погода • объявления • рассказы', style: TextStyle(color: Colors.white60)),
-                const SizedBox(height: 12),
-                const Text('Голос и расписание передач будут настраиваться здесь.', style: TextStyle(color: Colors.white60)),
-              ])),
-            ]),
-          ],
-        )),
-      ]),
     );
   }
 
-  Widget _panel(String title, List<Widget> children) => Container(
-    padding: const EdgeInsets.all(18),
-    decoration: BoxDecoration(color: panel, borderRadius: BorderRadius.circular(20), border: Border.all(color: Colors.white10)),
+  Widget heading(String title, String sub) => Padding(padding: const EdgeInsets.only(bottom: 18),
     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text(title, style: const TextStyle(color: Colors.white54, fontSize: 11, letterSpacing: 1.5, fontWeight: FontWeight.bold)),
-      const SizedBox(height: 14),
-      ...children,
-    ]),
-  );
+      Text(title, style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800)),
+      const SizedBox(height: 5), Text(sub, style: const TextStyle(color: Colors.white60))]));
+
+  Widget card(String title, List<Widget> children, IconData icon) => Container(
+    padding: const EdgeInsets.all(18),
+    decoration: BoxDecoration(color: panel, borderRadius: BorderRadius.circular(18), border: Border.all(color: Colors.white10)),
+    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Row(children: [Icon(icon, color: accent), const SizedBox(width: 9), Text(title, style: const TextStyle(fontWeight: FontWeight.bold, letterSpacing: .8))]),
+      const SizedBox(height: 12), ...children]));
+
+  Widget _content() {
+    switch (page) {
+      case 0: return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        heading('Панель владельца', 'Управляй своей радиостанцией из одного приложения.'),
+        Wrap(spacing: 12, runSpacing: 12, children: [
+          _stat('СЛУШАТЕЛИ ОНЛАЙН','—',Icons.people), _stat('КАНАЛЫ','1',Icons.radio),
+          _stat('ТРЕКИ В ОЧЕРЕДИ',tracks.length.toString(),Icons.music_note)]),
+        const SizedBox(height: 16),
+        card('ГЛАВНЫЙ ЭФИР', [
+          TextField(controller: station, decoration: const InputDecoration(labelText: 'Название радиостанции')),
+          TextField(controller: channel, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Номер канала (1–9000)')),
+          const SizedBox(height: 12),
+          FilledButton.icon(onPressed: () => setState(() => onAir = !onAir),
+            icon: Icon(onAir ? Icons.stop : Icons.play_arrow), label: Text(onAir ? 'Остановить эфир' : 'Запустить эфир')),
+          const SizedBox(height: 8),
+          const Text('Демо: кнопка меняет статус интерфейса. Реальный эфир требует подключения сервера.', style: TextStyle(color: Colors.white54, fontSize: 12)),
+        ], Icons.radio),
+      ]);
+      case 1: return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        heading('Мои станции','Управление личными радиоканалами.'),
+        card('СТАНЦИЯ', [
+          ListTile(contentPadding: EdgeInsets.zero, leading: Icon(Icons.radio, color: accent, size: 34),
+            title: Text(station.text), subtitle: Text('Канал №' + channel.text + ' • Владелец: ты')),
+          const Text('Пока отображается одна тестовая станция. Создание и удаление каналов подключим к серверу.', style: TextStyle(color: Colors.white60)),
+        ], Icons.radio)]);
+      case 2: return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        heading('Музыкальная очередь','Добавляй треки и управляй порядком.'),
+        card('ДОБАВИТЬ ТРЕК', [
+          Row(children: [Expanded(child: TextField(controller: trackInput, decoration: const InputDecoration(hintText: 'Название трека'))),
+            const SizedBox(width: 8), FilledButton(onPressed: () { final t=trackInput.text.trim(); if(t.isNotEmpty) setState(() {tracks.add(t);trackInput.clear();}); }, child: const Text('Добавить'))])
+        ], Icons.library_music),
+        const SizedBox(height: 12),
+        card('ОЧЕРЕДЬ (' + tracks.length.toString() + ')', tracks.isEmpty ? [const Text('Очередь пока пустая.')] :
+          tracks.asMap().entries.map((e) => ListTile(contentPadding: EdgeInsets.zero,
+            leading: CircleAvatar(child: Text((e.key+1).toString())), title: Text(e.value),
+            trailing: IconButton(icon: const Icon(Icons.delete_outline), onPressed: () => setState(() => tracks.removeAt(e.key)))).toList(),
+          Icons.queue_music),
+        const Text('Пока это локальный список. Загрузка аудио и воспроизведение ещё не подключены.', style: TextStyle(color: Colors.white54, fontSize: 12))
+      ]);
+      case 3: return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        heading('Три ИИ Burmolda','Настройки ролей и управления.'),
+        _ai('ИИ №1 — ВЕДУЩИЙ','Говорит со слушателями, читает чат, объявляет треки и обсуждает темы.',ai1,(v)=>setState(()=>ai1=v),Icons.record_voice_over),
+        const SizedBox(height: 12),
+        _ai('ИИ №2 — ЭКРАН И ГРАФИКА','Показывает погоду, время, новости и оформление передачи. Не говорит.',ai2,(v)=>setState(()=>ai2=v),Icons.tv),
+        const SizedBox(height: 12),
+        _ai('ИИ №3 — ПРОДЮСЕР','Помогает с расписанием, эфиром и модерацией. Не говорит.',ai3,(v)=>setState(()=>ai3=v),Icons.admin_panel_settings),
+        const SizedBox(height: 12),
+        card('ГРОМКОСТЬ ВЕДУЩЕГО',[Slider(value:volume,min:0,max:100,divisions:100,label:volume.round().toString() + '%',onChanged:(v)=>setState(()=>volume=v)),Text(volume.round().toString() + '%')],Icons.volume_up),
+        const Text('Переключатели пока работают локально. Сами ИИ и озвучка ещё не подключены.',style:TextStyle(color:Colors.white54,fontSize:12))
+      ]);
+      case 4: return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        heading('Чат слушателей','Сообщения и инструменты модерации.'),
+        card('УПРАВЛЕНИЕ ЧАТОМ',[
+          SwitchListTile(contentPadding:EdgeInsets.zero,value:chatOpen,onChanged:(v)=>setState(()=>chatOpen=v),title:const Text('Чат открыт'),activeColor:accent),
+          ...messages.asMap().entries.map((e)=>ListTile(contentPadding:EdgeInsets.zero,leading:const Icon(Icons.account_circle_outlined),
+            title:Text(e.value),trailing:IconButton(icon:const Icon(Icons.delete_outline),onPressed:()=>setState(()=>messages.removeAt(e.key))))),
+          if(messages.isEmpty) const Text('Сообщений нет.')
+        ],Icons.forum),
+        const Text('Здесь пока тестовые сообщения. Для реального чата требуется авторизация владельца.',style:TextStyle(color:Colors.white54,fontSize:12))
+      ]);
+      case 5: return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        heading('Ключи и доступ','Выдавай приглашения другим студиям.'),
+        card('СОЗДАТЬ КЛЮЧ',[
+          TextField(controller:keyInput,decoration:const InputDecoration(hintText:'Например: STUDIO-FRIEND-01')),
+          const SizedBox(height:8),
+          FilledButton.icon(onPressed:(){final k=keyInput.text.trim();if(k.isNotEmpty&&!keys.contains(k))setState(()=>keys.add(k));keyInput.clear();},icon:const Icon(Icons.add),label:const Text('Добавить ключ'))
+        ],Icons.key),
+        const SizedBox(height:12),
+        card('СПИСОК КЛЮЧЕЙ',keys.map((k)=>ListTile(contentPadding:EdgeInsets.zero,leading:const Icon(Icons.vpn_key),title:Text(k),
+          subtitle:Text(k.startsWith('OWNER')?'Главный локальный ключ':'Локальное приглашение'),
+          trailing:k.startsWith('OWNER')?const Chip(label:Text('Владелец')):IconButton(icon:const Icon(Icons.delete_outline),onPressed:()=>setState(()=>keys.remove(k))))).toList(),Icons.admin_panel_settings),
+        const Text('Ключи пока только в памяти приложения. Настоящие права доступа должны проверяться сервером.',style:TextStyle(color:Colors.white54,fontSize:12))
+      ]);
+      case 6: return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        heading('Сервер и вещание','Радио должно работать, даже когда Studio закрыта.'),
+        card('СОСТОЯНИЕ СЕРВЕРА',[
+          const ListTile(contentPadding:EdgeInsets.zero,leading:Icon(Icons.cloud_off,color:Colors.orangeAccent,size:32),
+            title:Text('Сервер не подключён'),subtitle:Text('Демонстрационный режим')),
+          const Divider(color:Colors.white12),
+          const Text('После подключения здесь будут статус вещания, нагрузка, слушатели и журнал ошибок.')
+        ],Icons.dns)
+      ]);
+      default: return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        heading('Настройки Studio','Оформление и параметры владельца.'),
+        card('ЦВЕТОВАЯ ТЕМА',[
+          for(int i=0;i<palettes.length;i++) RadioListTile<int>(value:i,groupValue:themeIndex,
+            onChanged:(v)=>setState(()=>themeIndex=v!),title:Text(palettes[i][0] as String),
+            secondary:CircleAvatar(backgroundColor:palettes[i][3] as Color))
+        ],Icons.palette),
+        const SizedBox(height:12),
+        card('ИНФОРМАЦИЯ',[const Text('Burmolda FM Studio • личная сборка владельца • версия 0.2')],Icons.info_outline)
+      ]);
+    }
+  }
+
+  Widget _stat(String title,String value,IconData icon)=>SizedBox(width:210,
+    child:card(title,[Text(value,style:const TextStyle(fontSize:26,fontWeight:FontWeight.w800)),
+      const Text('Данные появятся после подключения сервера.',style:TextStyle(color:Colors.white54,fontSize:11))],icon));
+
+  Widget _ai(String title,String desc,bool enabled,ValueChanged<bool> change,IconData icon)=>card(title,[
+    SwitchListTile(contentPadding:EdgeInsets.zero,value:enabled,onChanged:change,title:const Text('Включить модуль'),activeColor:accent),
+    Text(desc,style:const TextStyle(color:Colors.white60))
+  ],icon);
 }

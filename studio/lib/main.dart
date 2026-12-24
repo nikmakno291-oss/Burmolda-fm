@@ -140,12 +140,20 @@ class _BurmoldaStudioState extends State<BurmoldaStudio> {
             const SizedBox(width: 8), FilledButton(onPressed: () { final t=trackInput.text.trim(); if(t.isNotEmpty) setState(() {tracks.add(t);trackInput.clear();}); }, child: const Text('Добавить'))])
         ], Icons.library_music),
         const SizedBox(height: 12),
-        card('ОЧЕРЕДЬ (' + tracks.length.toString() + ')', tracks.isEmpty ? [const Text('Очередь пока пустая.')] :
-          tracks.asMap().entries.map((e) => ListTile(contentPadding: EdgeInsets.zero,
-            leading: CircleAvatar(child: Text((e.key+1).toString())), title: Text(e.value),
-            trailing: IconButton(icon: const Icon(Icons.delete_outline), onPressed: () => setState(() => tracks.removeAt(e.key)))).toList(),
-          Icons.queue_music),
-        const Text('Пока это локальный список. Загрузка аудио и воспроизведение ещё не подключены.', style: TextStyle(color: Colors.white54, fontSize: 12))
+        card('ОЧЕРЕДЬ (' + tracks.length.toString() + ')', [
+          if (tracks.isEmpty) const Text('Очередь пока пустая.')
+          else ...tracks.asMap().entries.map((e) => ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: CircleAvatar(child: Text((e.key + 1).toString())),
+            title: Text(e.value),
+            trailing: IconButton(
+              icon: const Icon(Icons.delete_outline),
+              onPressed: () => setState(() => tracks.removeAt(e.key)),
+            ),
+          )),
+          const Text('Пока это локальный список. Загрузка аудио и воспроизведение ещё не подключены.',
+            style: TextStyle(color: Colors.white54, fontSize: 12)),
+        ], Icons.queue_music),
       ]);
       case 3: return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         heading('Три ИИ Burmolda','Настройки ролей и управления.'),

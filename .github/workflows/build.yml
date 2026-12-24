@@ -1,0 +1,43 @@
+name: Build BURMOLDA FM apps
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  listener-android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - name: Generate Android runner
+        working-directory: listener
+        run: flutter create --platforms=android .
+      - name: Build APK
+        working-directory: listener
+        run: flutter build apk --release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BURMOLDA-FM-Listener-Android
+          path: listener/build/app/outputs/flutter-apk/app-release.apk
+
+  studio-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - name: Generate Windows runner
+        working-directory: studio
+        run: flutter create --platforms=windows .
+      - name: Build Windows app
+        working-directory: studio
+        run: flutter build windows --release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BURMOLDA-FM-Studio-Windows
+          path: studio/build/windows/x64/runner/Release/
